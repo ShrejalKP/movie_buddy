@@ -1,29 +1,18 @@
-"""Phase 7: Lightweight FastAPI server connecting ui/index.html to Phase 6."""
+"""Phase 7/9: Lightweight FastAPI server for Render free tier (512 MB RAM)."""
 from __future__ import annotations
 
-from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
-from src.embeddings import get_collection, get_embedder
 from src.guardrails import ask_movie_buddy
 
 ROOT = Path(__file__).resolve().parent.parent
 UI_HTML_PATH = ROOT / "ui" / "index.html"
 
-
-@asynccontextmanager
-async def lifespan(_app: FastAPI):
-    # Warm up FastEmbed ONNX model and ChromaDB collection on startup
-    get_embedder()
-    get_collection()
-    yield
-
-
-app = FastAPI(title="Movie Buddy", lifespan=lifespan)
+app = FastAPI(title="Movie Buddy")
 
 
 class AskRequest(BaseModel):
@@ -43,4 +32,5 @@ def health() -> dict[str, str]:
 
 @app.post("/api/ask")
 def ask(payload: AskRequest) -> dict:
+    # FastEmbed ONNX and committed data/chroma load lazily on first request
     return ask_movie_buddy(payload.query)
